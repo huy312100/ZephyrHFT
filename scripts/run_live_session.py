@@ -47,6 +47,7 @@ from python_analytics.live import (  # noqa: E402
     OrderStore,
     SessionReport,
     SupervisorConfig,
+    alpha_gate_verdict,
     require_alpha_go,
 )
 from python_analytics.utils import configure_logging  # noqa: E402
