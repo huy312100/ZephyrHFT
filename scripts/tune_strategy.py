@@ -137,18 +137,30 @@ def main() -> int:
             applied += 1
         else:
             print(f"  (settings.yaml has no '{old}' to replace)")
-    SETTINGS.write_text(settings_text)
-    print(f"\nUpdated {SETTINGS} ({applied}/{len(replacements)} fields replaced)")
 
-    # Update walk_forward_lock.json
-    lock = json.loads(LOCK_FILE.read_text())
+    # Stage the lock-file update before writing anything, so a failed lock
+    # write never leaves settings.yaml tuned while the lock still holds the
+    # old parameters (which would make the two artefacts inconsistent).
+    original_settings = SETTINGS.read_text()
+    lock_text = LOCK_FILE.read_text()
+    lock = json.loads(lock_text)
     lock["parameters"]["strategy"]["gamma"] = round(gamma, 6)
     lock["parameters"]["strategy"]["sigma"] = round(sigma, 6)
     lock["parameters"]["strategy"]["k"] = round(k, 6)
     lock["parameters"]["strategy"]["time_horizon"] = round(horizon, 6)
     lock["parameters"]["strategy"]["ofi_sensitivity"] = round(ofi, 6)
     lock["parameters"]["strategy"]["use_time_spread"] = ts
-    LOCK_FILE.write_text(json.dumps(lock, indent=2) + "\n")
+    new_lock_text = json.dumps(lock, indent=2) + "\n"
+
+    SETTINGS.write_text(settings_text)
+    print(f"\nUpdated {SETTINGS} ({applied}/{len(replacements)} fields replaced)")
+    try:
+        LOCK_FILE.write_text(new_lock_text)
+    except OSError:
+        # Restore settings so the two artefacts stay consistent even if the
+        # lock write fails partway through.
+        SETTINGS.write_text(original_settings)
+        raise
     print(f"Updated {LOCK_FILE}")
 
     return 0
