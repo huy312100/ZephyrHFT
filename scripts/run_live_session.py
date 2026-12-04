@@ -47,6 +47,7 @@ from python_analytics.live import (  # noqa: E402
     OrderStore,
     SessionReport,
     SupervisorConfig,
+    alpha_gate_verdict,
     require_alpha_go,
 )
 from python_analytics.utils import configure_logging  # noqa: E402
@@ -158,9 +159,7 @@ def run(args: argparse.Namespace) -> int:
     armed = ""
     if venue.is_testnet:
         # Testnet rehearses the loop; the alpha verdict is logged, not required.
-        from python_analytics.live import alpha_gate_verdict
         try:
-            import json
             report = json.loads(Path(args.report).read_text(encoding="utf-8"))
             ok, why = alpha_gate_verdict(report)
             logger.warning("testnet session; alpha gate says %s: %s",
