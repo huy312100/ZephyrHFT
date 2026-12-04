@@ -117,22 +117,28 @@ def main() -> int:
     print(f"  max_drawdown={r['max_drawdown_pct']:.2f}%  fills={r['total_trades']}  "
           f"fill_rate={r['fill_rate']*100:.1f}%  fees={r['fees_paid']:+.4f}")
 
-    # Update settings.yaml
+    # Update settings.yaml. The search strings must match what settings.yaml
+    # actually carries (gamma=0.05, sigma=0.05, k=0.5, time_horizon=300.0,
+    # ofi_sensitivity=1.0, use_time_spread=false), not this script's own
+    # internal defaults, or the replacement silently finds nothing.
     settings_text = SETTINGS.read_text()
-    settings_text = settings_text.replace(
-        "gamma: 0.1", f"gamma: {gamma:.4f}")
-    settings_text = settings_text.replace(
-        "sigma: 0.02", f"sigma: {sigma:.4f}")
-    settings_text = settings_text.replace(
-        "k: 1.5", f"k: {k:.4f}")
-    settings_text = settings_text.replace(
-        "time_horizon: 60.0", f"time_horizon: {horizon:.2f}")
-    settings_text = settings_text.replace(
-        "ofi_sensitivity: 0.0", f"ofi_sensitivity: {ofi:.4f}")
-    settings_text = settings_text.replace(
-        "use_time_spread: true", f"use_time_spread: {str(ts).lower()}")
+    replacements = {
+        "gamma: 0.05": f"gamma: {gamma:.4f}",
+        "sigma: 0.05": f"sigma: {sigma:.4f}",
+        "k: 0.5": f"k: {k:.4f}",
+        "time_horizon: 300.0": f"time_horizon: {horizon:.2f}",
+        "ofi_sensitivity: 1.0": f"ofi_sensitivity: {ofi:.4f}",
+        "use_time_spread: false": f"use_time_spread: {str(ts).lower()}",
+    }
+    applied = 0
+    for old, new in replacements.items():
+        if old in settings_text:
+            settings_text = settings_text.replace(old, new, 1)
+            applied += 1
+        else:
+            print(f"  (settings.yaml has no '{old}' to replace)")
     SETTINGS.write_text(settings_text)
-    print(f"\nUpdated {SETTINGS}")
+    print(f"\nUpdated {SETTINGS} ({applied}/{len(replacements)} fields replaced)")
 
     # Update walk_forward_lock.json
     lock = json.loads(LOCK_FILE.read_text())
