@@ -5,7 +5,7 @@
 # releases that still install on 3.9, and .github/dependabot.yml parks the
 # majors that raise it. Raising the floor is a deliberate change to CI, the docs
 # and the built extension together, not a side effect of a version bump.
-PyYAML>=6.0.3,<7
+PyYAML>=6.0.4,<7
 pybind11>=3.1.0,<4
 # pytest 9 requires >= 3.10.
 pytest>=8.4.2,<9
